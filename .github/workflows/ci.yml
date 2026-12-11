@@ -1,0 +1,27 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install (no torch in CI; slow-marked tests skipped)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy pandas scipy scikit-learn pyarrow pydantic pydantic-settings fastapi "uvicorn[standard]" httpx pytest pytest-cov ruff mypy
+          python -m pip install -e . --no-deps
+      - name: Lint
+        run: ruff check src tests scripts
+      - name: Type check
+        run: mypy src
+      - name: Tests
+        run: pytest -m "not slow" --cov=recsys --cov-report=term-missing
