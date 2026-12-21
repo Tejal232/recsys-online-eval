@@ -102,7 +102,7 @@ def main() -> None:
     est = result["estimates"] if isinstance(result["estimates"], dict) else {}
     log_b = result["log_b"]
 
-    head = set(int(i) for i in train["item_id"].value_counts().index[:20])
+    head = {int(i) for i in train["item_id"].value_counts().index[:20]}
     report = {
         "config": {"seed": args.seed, **vars(sim_cfg), "demo": args.demo},
         "power": {"impressions_per_arm": args.n_requests * s.slate_size,

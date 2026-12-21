@@ -25,7 +25,7 @@ def test_popularity_excludes_seen_items(interactions):
     user = int(interactions["user_id"].iloc[0])
     seen = set(interactions[interactions["user_id"] == user]["item_id"].astype(int))
     top = gen.top_items(user, 5)
-    assert seen.isdisjoint(set(int(i) for i in top))
+    assert seen.isdisjoint({int(i) for i in top})
 
 
 def test_cooccur_pmi_returns_k_distinct_items(interactions):
