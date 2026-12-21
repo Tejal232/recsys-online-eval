@@ -5,7 +5,7 @@ __pycache__/
 .venv/
 venv/
 dist/
-build/
+/build/
 
 # Tooling caches
 .pytest_cache/
@@ -19,7 +19,7 @@ htmlcov/
 *.local
 
 # Data and artifacts (datasets never committed; license + size)
-data/
+/data/
 artifacts/
 reports/
 *.parquet
