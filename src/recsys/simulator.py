@@ -14,6 +14,7 @@ Settings.propensity_clip, which is what IPS/SNIPS divide by.
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -22,6 +23,16 @@ import pandas as pd
 
 from recsys.config import get_settings
 from recsys.types import PolicyOutput
+
+
+def _stream_offset(policy_id: str) -> int:
+    """Per-policy RNG offset, stable across processes.
+
+    Must not use ``hash()``: CPython salts str hashing per interpreter, so every
+    run of ``make ab`` re-drew the same "seeded" logs and the seed-keyed report
+    silently rewrote itself.
+    """
+    return int.from_bytes(hashlib.sha256(policy_id.encode("utf-8")).digest()[:4], "big") % 1000
 
 
 class ServingPolicy(Protocol):
@@ -91,7 +102,7 @@ class FeedbackSimulator:
         """Simulate impressions under `policy`. Pass identical request_users for
         common random numbers across arms (paired variance reduction)."""
         cfg = self.cfg
-        rng = np.random.default_rng(cfg.seed + hash(policy_id) % 1000)
+        rng = np.random.default_rng(cfg.seed + _stream_offset(policy_id))
         theta = voting_examination(get_settings().slate_size, cfg.examination_shape)
         clip = get_settings().propensity_clip
         rows: list[list] = []
