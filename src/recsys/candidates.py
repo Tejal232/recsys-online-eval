@@ -215,6 +215,12 @@ class ALSCandidateGenerator:
         return ({int(u): k for k, u in enumerate(self._users)},
                 {int(i): k for k, i in enumerate(self._items)})
 
+    def item_vectors(self) -> dict[int, np.ndarray]:
+        """Item id -> ALS factor: the space `recsys.bias.intra_list_diversity`
+        measures in, per the README (item embeddings double as the diversity space)."""
+        assert self._items is not None and self.item_factors is not None, "call fit() first"
+        return {int(i): self.item_factors[k] for k, i in enumerate(self._items)}
+
     def top_items(self, user_id: int, n: int) -> np.ndarray:
         assert self._items is not None, "call fit() first"
         u_idx, i_idx = self._index()

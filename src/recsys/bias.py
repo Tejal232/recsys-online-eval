@@ -27,9 +27,13 @@ def gini(exposures: np.ndarray) -> float:
 
 
 def intra_list_diversity(slates: Sequence[Sequence[int]],
-                         embeddings: dict[int, np.ndarray]) -> float:
+                         embeddings: dict[int, np.ndarray]) -> float | None:
     """Mean over slates of mean pairwise cosine DISTANCE (1 - cos) among listed
-    items. Duplicate items contribute 0 distance; missing embeddings are skipped."""
+    items. Duplicate items contribute 0 distance; missing embeddings are skipped.
+
+    None means "never measured" (no slate had two embeddable items), which the
+    README target of >= 0.6 would otherwise read as a maximally redundant arm.
+    """
     per_slate: list[float] = []
     for slate in slates:
         vecs = [embeddings[int(i)] for i in slate if int(i) in embeddings]
@@ -40,7 +44,7 @@ def intra_list_diversity(slates: Sequence[Sequence[int]],
         sim = m @ m.T
         iu = np.triu_indices(len(m), k=1)
         per_slate.append(float(1.0 - sim[iu].mean()))
-    return float(np.mean(per_slate)) if per_slate else 0.0
+    return float(np.mean(per_slate)) if per_slate else None
 
 
 def slates_from_log(log: pd.DataFrame, slate_size: int) -> list[list[int]]:
@@ -98,8 +102,9 @@ def floor_breaches(exposure: pd.Series, min_exposure: int) -> pd.Series:
 
 def audit_report(log: pd.DataFrame, embeddings: dict[int, np.ndarray],
                  head: set[int], catalog: Iterable[int],
-                 popularity: pd.Series | None = None) -> dict[str, float]:
-    """One-call summary consumed by the week-4 report template."""
+                 popularity: pd.Series | None = None) -> dict[str, float | None]:
+    """One-call summary consumed by the week-4 report template. `ild_at_k` is null
+    when no embedding space was supplied - the metric is undefined there, not 0."""
     slates = slates_from_log(log, slate_size=0)  # slate size inferred from log
     expo = exposure_counts(log)
     rep = {

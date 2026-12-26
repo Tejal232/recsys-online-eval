@@ -92,8 +92,9 @@ def main() -> None:
 
     policy_a = PoolPolicy(
         CandidatePool([PopularityGenerator()], quotas=[200]).fit(train), "popularity")
+    als = ALSCandidateGenerator(dim=16, iters=5, seed=args.seed)
     policy_b = PoolPolicy(CandidatePool(
-        [PopularityGenerator(), ALSCandidateGenerator(dim=16, iters=5, seed=args.seed)],
+        [PopularityGenerator(), als],
         quotas=[60, 140]).fit(train), "pool_als")
 
     sim_cfg = SimulatorConfig(n_requests=args.n_requests, seed=args.seed)
@@ -109,7 +110,9 @@ def main() -> None:
                   "detectable_lift_at_budget": detectable_lift(
                       args.n_requests * s.slate_size, s.baseline_ctr)},
         "estimates": est,
-        "bias_audit": audit_report(log_b, embeddings={}, head=head,
+        # embeddings={} made ild_at_k a permanent 0.0, indistinguishable from the
+        # "arm lists only duplicates" reading the README target invites.
+        "bias_audit": audit_report(log_b, embeddings=als.item_vectors(), head=head,
                                    catalog=set(map(int, items))),
         "claim_bounds": "Simulated counterfactual estimate under stated propensities; "
                         "NOT a real online experiment (docs/evaluation-plan.md sec. 1).",
